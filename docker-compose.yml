@@ -1,0 +1,53 @@
+version: '3.7'
+
+services:
+  # Elasticsearch Service
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0 # Use a stable version
+    container_name: elasticsearch
+    environment:
+      # Required for single-node development
+      - discovery.type=single-node
+      # Required for version 8+
+      - xpack.security.enabled=false
+    ports:
+      - 9200:9200
+      - 9300:9300
+    networks:
+      - elk-network
+
+  # Kibana Service
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0 # Must match Elasticsearch version
+    container_name: kibana
+    ports:
+      - 5601:5601
+    environment:
+      # Connect Kibana to the Elasticsearch container
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    networks:
+      - elk-network
+
+  # Logstash Service
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.0
+    container_name: logstash
+    volumes:
+      # Mount the Logstash config file
+      - ./config/logstash-mariadb.conf:/usr/share/logstash/pipeline/logstash.conf
+      # *** UPDATED: Mount the Windows directory containing the log file ***
+      - C:/ELK/elastic-automation-script/logs:/mnt/logs 
+    depends_on:
+      - elasticsearch
+    networks:
+      - elk-network
+
+networks:
+  elk-network:
+    driver: bridge
+
+
+
+    # event_type: "Login_Failure" and db_user: "UNKNOWN_MYSQL_USER"
